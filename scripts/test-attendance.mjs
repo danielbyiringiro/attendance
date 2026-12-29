@@ -1427,8 +1427,10 @@ eq("a current tab is kept, with its class tab", restoreNavigation("class", "sett
 // fallback has to put it on the screen the pattern moved into.
 eq("a remembered Weekly pattern lands on Sessions", restoreNavigation("class", "pattern"), { tab: "class", classTab: "sessions" });
 eq("so is any other tab", restoreNavigation("students", "settings"), { tab: "students", classTab: "settings" });
-eq("nothing remembered starts on Attendance", restoreNavigation(null, null), { tab: "attendance", classTab: "sessions" });
-eq("an unknown tab starts on Attendance", restoreNavigation("reports", null), { tab: "attendance", classTab: "sessions" });
+eq("nothing remembered starts on the class cards", restoreNavigation(null, null), { tab: "home", classTab: "sessions" });
+eq("an unknown tab starts on the class cards", restoreNavigation("reports", null), { tab: "home", classTab: "sessions" });
+eq("a tab left on Attendance before Home existed stays on Attendance", restoreNavigation("attendance", null), { tab: "attendance", classTab: "sessions" });
+eq("Home is remembered like any other tab", restoreNavigation("home", null), { tab: "home", classTab: "sessions" });
 eq("an unknown class tab falls back to Sessions", restoreNavigation("class", "timetable"), { tab: "class", classTab: "sessions" });
 
 // ---------------------------------------------------------------------------

@@ -11,8 +11,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:sql": "bash ./sql/tests/run.sh",
+    "test:sql:lite": "node ./sql/tests/run-pglite.mjs",
     "test:attendance": "node ./scripts/test-attendance.mjs",
     "test:roster": "node ./scripts/test-roster.mjs",
+    "test:groups": "node ./scripts/test-groups.mjs",
     "typecheck": "tsc -b --force"
   },
   "dependencies": {
@@ -71,6 +73,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.2.17",
     "@eslint/js": "^9.32.0",
     "@tailwindcss/typography": "^0.5.16",
     "@types/bun": "latest",

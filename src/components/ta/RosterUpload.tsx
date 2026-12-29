@@ -40,6 +40,7 @@ import {
   type ExtractedTable,
 } from "@/lib/roster";
 import { previewEnrolments, upsertEnrolments } from "@/lib/api/enrolment";
+import { saveRosterDetails, type RosterDetailsResult } from "@/lib/api/groups";
 import type { UpsertEnrolmentsResult } from "@/lib/api/types";
 
 interface CohortOption {
@@ -97,10 +98,16 @@ const RosterUpload = ({
     name: null,
     headerRow: null,
     firstDataRow: 0,
+    email: null,
+    gender: null,
+    country: null,
+    extras: [],
   });
   const [moveExisting, setMoveExisting] = useState(false);
   const [preview, setPreview] = useState<UpsertEnrolmentsResult | null>(null);
   const [result, setResult] = useState<UpsertEnrolmentsResult | null>(null);
+  // 064: what the optional columns added, or why they did not.
+  const [details, setDetails] = useState<RosterDetailsResult | string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
 
@@ -112,7 +119,12 @@ const RosterUpload = ({
       name: null,
       headerRow: null,
       firstDataRow: 0,
+      email: null,
+      gender: null,
+      country: null,
+      extras: [],
     });
+    setDetails(null);
     setMoveExisting(false);
     setPreview(null);
     setResult(null);
@@ -250,6 +262,33 @@ const RosterUpload = ({
     try {
       const outcome = await upsertEnrolments(cohortId, mapped.rows, moveExisting);
       setResult(outcome);
+
+      // 064. The optional columns, after the enrolment they hang off. A
+      // failure here does not undo the upload — the class list is in — so it
+      // is reported on the result rather than as the upload failing.
+      const hasDetails =
+        mapping.email != null ||
+        mapping.gender != null ||
+        mapping.country != null ||
+        (mapping.extras?.length ?? 0) > 0;
+      if (hasDetails) {
+        try {
+          setDetails(
+            await saveRosterDetails(
+              cohortId,
+              mapped.rows.map((r) => ({
+                student_id: r.student_id,
+                email: r.email,
+                gender: r.gender,
+                country: r.country,
+                attributes: r.attributes,
+              })),
+            ),
+          );
+        } catch (e) {
+          setDetails(e instanceof Error ? e.message : "The extra columns did not save.");
+        }
+      }
       setStep("done");
       onUploaded();
     } catch (e) {
@@ -497,6 +536,85 @@ const RosterUpload = ({
                 </p>
               </div>
             </div>
+
+            {/* 064. Optional extras: for groups, and for email later. */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["email", "gender", "country"] as const).map((field) => (
+                <div key={field} className="space-y-1.5">
+                  <label className="text-sm font-medium">
+                    {field === "email" ? "Email column" : field === "gender" ? "Gender column" : "Country column"}
+                  </label>
+                  <Select
+                    value={mapping[field] == null ? "none" : String(mapping[field])}
+                    onValueChange={(v) =>
+                      setMapping({ ...mapping, [field]: v === "none" ? null : Number(v) })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Not in this file</SelectItem>
+                      {Array.from({ length: columnCount }, (_, i) => (
+                        <SelectItem key={i} value={String(i)}>
+                          {columnName(i)}
+                          {columnSamples(i).length > 0 && (
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              {columnSamples(i).join(" · ")}
+                            </span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Optional, and never shown to students. Filled in where nothing is
+                on record; an email, gender or country already saved is never
+                replaced.
+              </p>
+            </div>
+
+            {columnCount > 2 && (
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium">Other columns to keep, for groups</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  {Array.from({ length: columnCount }, (_, i) => i)
+                    .filter(
+                      (i) =>
+                        i !== mapping.studentId &&
+                        i !== mapping.name &&
+                        i !== mapping.email &&
+                        i !== mapping.gender &&
+                        i !== mapping.country,
+                    )
+                    .map((i) => {
+                      const on = mapping.extras?.includes(i) ?? false;
+                      return (
+                        <label key={i} className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={on}
+                            onCheckedChange={(v) =>
+                              setMapping({
+                                ...mapping,
+                                extras: v
+                                  ? [...(mapping.extras ?? []), i]
+                                  : (mapping.extras ?? []).filter((x) => x !== i),
+                              })
+                            }
+                          />
+                          {columnName(i)}
+                        </label>
+                      );
+                    })}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Programme, country, year… Group rules can balance on any of these.
+                  Kept for this class only, under the column's title.
+                </p>
+              </div>
+            )}
 
             {sample.length > 0 && (
               <div className="space-y-1.5">
@@ -778,7 +896,22 @@ const RosterUpload = ({
               {result.invalid.length > 0 && (
                 <li>{result.invalid.length} unusable rows ignored</li>
               )}
+              {details !== null && typeof details !== "string" && (
+                <li>
+                  {details.emails} email{details.emails === 1 ? "" : "s"},{" "}
+                  {details.genders} gender{details.genders === 1 ? "" : "s"},{" "}
+                  {details.countries} countr{details.countries === 1 ? "y" : "ies"} and{" "}
+                  {details.attributes} set{details.attributes === 1 ? "" : "s"} of
+                  other columns saved
+                </li>
+              )}
             </ul>
+            {typeof details === "string" && (
+              <p className="flex items-start gap-2 text-sm text-warning">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                {details}
+              </p>
+            )}
           </div>
         )}
 

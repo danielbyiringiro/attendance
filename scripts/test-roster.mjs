@@ -614,5 +614,38 @@ ok(
   idColumnWarning(gappySheet.rows, autoMap(gappySheet.rows)),
 );
 
+// ---------------------------------------------------------------------------
+// 064 — email, gender and extra columns
+//
+// Optional, found by title, and absent from the row entirely when not mapped:
+// a plain upload must send exactly what it always sent.
+// ---------------------------------------------------------------------------
+
+const DETAILED = tableFromCsv(
+  "Student ID,Student Name,Email Address,Sex,Programme,Country\n" +
+  "1001,Ama Owusu,ama@example.edu,F,CS,Ghana\n" +
+  "1002,Kofi Mensah,,M,Maths,\n",
+);
+const detailedMap = autoMap(DETAILED.rows);
+eq("an email column is found by its title", detailedMap.email, 2);
+eq("so is a gender column called Sex", detailedMap.gender, 3);
+eq("and a Country column", detailedMap.country, 5);
+eq("no extra column is kept unless chosen", detailedMap.extras, []);
+eq("with email, gender and country mapped, they travel with the row",
+  applyMapping(DETAILED, detailedMap).rows[0],
+  { student_id: "1001", name: "Ama Owusu", email: "ama@example.edu", gender: "F", country: "Ghana" });
+eq("a blank email is sent as nothing, not as an empty string",
+  applyMapping(DETAILED, detailedMap).rows[1].email, null);
+eq("country travels with the row, blank as nothing",
+  applyMapping(DETAILED, detailedMap).rows.map((r) => r.country), ["Ghana", null]);
+eq("chosen extra columns arrive under their titles, blanks left out",
+  applyMapping(DETAILED, { ...detailedMap, country: null, extras: [4, 5] }).rows.map((r) => r.attributes),
+  [{ Programme: "CS", Country: "Ghana" }, { Programme: "Maths" }]);
+eq("an upload without them is exactly the old shape",
+  applyMapping(DETAILED, { ...detailedMap, email: null, gender: null, country: null }).rows[0],
+  { student_id: "1001", name: "Ama Owusu" });
+eq("the CAMU export has none of them, so none is guessed",
+  [camuMap.email, camuMap.gender, camuMap.country], [null, null, null]);
+
 console.log(`\n${checks} checks, ${failures} failure(s)`);
 process.exit(failures === 0 ? 0 : 1);

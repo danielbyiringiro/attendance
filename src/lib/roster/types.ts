@@ -56,12 +56,32 @@ export interface ColumnMapping {
    * server enforces no format on an ID, so nothing downstream would object.
    */
   firstDataRow: number;
+  /** 064. Optional, and only stored where nothing is on record yet. */
+  email?: number | null;
+  /** 064. Optional, same rule as email. */
+  gender?: number | null;
+  /** 064. Optional, same rule: country of origin, for diversity rules. */
+  country?: number | null;
+  /**
+   * 064. Other columns to keep, for grouping by: programme, country. Stored
+   * per class under the column's title.
+   */
+  extras?: number[];
 }
 
-/** One row as the upload will send it. */
+/**
+ * One row as the upload will send it.
+ *
+ * email, gender, country and attributes are present only when the mapping has those
+ * columns, so a plain ID-and-name upload is exactly the shape it always was.
+ */
 export interface RosterRow {
   student_id: string;
   name: string | null;
+  email?: string | null;
+  gender?: string | null;
+  country?: string | null;
+  attributes?: Record<string, string>;
 }
 
 /** A row the pipeline dropped before sending, and why. */

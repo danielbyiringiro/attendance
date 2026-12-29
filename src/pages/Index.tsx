@@ -6,6 +6,7 @@ import AccessibilitySettings from "@/components/AccessibilitySettings";
 import TADashboard from "@/components/TADashboard";
 import TALogin from "@/components/TALogin";
 import StudentDashboard from "@/components/StudentDashboard";
+import StudentGroups from "@/components/StudentGroups";
 import PausedNotice from "@/components/PausedNotice";
 import {
   PauseWarningDialog,
@@ -25,9 +26,11 @@ import {
   CircleHelp,
   GraduationCap,
   History,
+  LayoutGrid,
   ShieldCheck,
   Settings,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -68,9 +71,12 @@ const TA_TABS: ReadonlyArray<{
   icon: LucideIcon;
   adminOnly?: boolean;
 }> = [
+  // First, and where a fresh sign-in lands: which class, then what in it.
+  { id: "home", label: "Home", icon: LayoutGrid },
   { id: "attendance", label: "Attendance", icon: CalendarDays },
   { id: "analytics", label: "Attendance Analytics", icon: BarChart3 },
   { id: "students", label: "Students", icon: Users },
+  { id: "groups", label: "Groups", icon: UsersRound },
   // Sessions, Weekly pattern and Settings for the chosen class. The list of
   // every class is not a sidebar item: it opens from the class switcher.
   { id: "class", label: "Class", icon: GraduationCap },
@@ -211,6 +217,9 @@ const Index = () => {
   }, [isTA, identity?.status]);
   const [showTALogin, setShowTALogin] = useState(false);
   const [showStudentDashboard, setShowStudentDashboard] = useState(false);
+  // 064. A student's groups: second to check-in, so a button beside History
+  // rather than anything on the check-in card itself.
+  const [showStudentGroups, setShowStudentGroups] = useState(false);
   // Through restoreNavigation, which also moves a tab remembered from before
   // Classes, Schedule and Class Sessions became one Class page.
   const [restored] = useState(() =>
@@ -502,6 +511,10 @@ const Index = () => {
     return <StudentDashboard onBack={() => setShowStudentDashboard(false)} />;
   }
 
+  if (showStudentGroups) {
+    return <StudentGroups onBack={() => setShowStudentGroups(false)} />;
+  }
+
 
   return (
     <div className="relative">
@@ -533,16 +546,27 @@ const Index = () => {
         />
       )}
 
-      {/* Student History Button */}
-      <Button
-        onClick={() => setShowStudentDashboard(true)}
-        variant="outline"
-        size="sm"
-        className="fixed left-4 top-4 shadow-sm"
-      >
-        <History className="h-4 w-4 mr-2" />
-        History
-      </Button>
+      {/* History and Groups: the two things a student does besides checking in. */}
+      <div className="fixed left-4 top-4 flex gap-2">
+        <Button
+          onClick={() => setShowStudentDashboard(true)}
+          variant="outline"
+          size="sm"
+          className="shadow-sm"
+        >
+          <History className="h-4 w-4 mr-2" />
+          History
+        </Button>
+        <Button
+          onClick={() => setShowStudentGroups(true)}
+          variant="outline"
+          size="sm"
+          className="shadow-sm"
+        >
+          <UsersRound className="h-4 w-4 mr-2" />
+          Groups
+        </Button>
+      </div>
 
       {/* Theme and TA access */}
       <div className="fixed right-4 top-4 flex items-center gap-1 opacity-70 transition-opacity hover:opacity-100">

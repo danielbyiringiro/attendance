@@ -13,9 +13,12 @@
  */
 
 export type TATab =
+  | "home"
   | "attendance"
   | "analytics"
   | "students"
+  // 064. One class's groupings, its groups and topics.
+  | "groups"
   | "class"
   | "classes"
   | "help"
@@ -24,9 +27,13 @@ export type TATab =
 export type ClassTab = "sessions" | "settings";
 
 const TABS: readonly string[] = [
+  // The class cards. A browser tab left open on Attendance before this existed
+  // keeps landing there; only a fresh start, or a tab nobody knows, comes here.
+  "home",
   "attendance",
   "analytics",
   "students",
+  "groups",
   "class",
   "classes",
   // 049. Listed here as well as in the union, or a browser tab left open on
@@ -65,5 +72,7 @@ export const restoreNavigation = (
   if (storedTab !== null && TABS.includes(storedTab)) {
     return { tab: storedTab as TATab, classTab };
   }
-  return { tab: "attendance", classTab };
+  // Home rather than Attendance: Attendance is one class's screen, and a fresh
+  // sign-in has not chosen a class yet. The cards are where that choice is made.
+  return { tab: "home", classTab };
 };

@@ -48,6 +48,12 @@ const NAME_TITLES = [
   "name",
 ];
 
+// 064. Optional columns. Found by title only; a wrong guess is shown, and is
+// cheap to correct, but a column nobody named is never assumed to be either.
+const EMAIL_TITLES = ["email address", "e-mail address", "email", "e-mail"];
+const GENDER_TITLES = ["gender", "sex"];
+const COUNTRY_TITLES = ["country of origin", "nationality", "home country", "country"];
+
 /**
  * Titles that must never be taken for an ID.
  *
@@ -187,6 +193,10 @@ export const autoMap = (rows: string[][]): ColumnMapping => {
       name: null,
       headerRow: null,
       firstDataRow: findFirstDataRow(rows, null),
+      email: null,
+      gender: null,
+      country: null,
+      extras: [],
     };
   }
 
@@ -213,11 +223,29 @@ export const autoMap = (rows: string[][]): ColumnMapping => {
     }
   });
 
+  const best = (titles: string[]) => {
+    let at: number | null = null;
+    let top = 0;
+    header.forEach((cell, i) => {
+      if (i === studentId || i === name) return;
+      const s = scoreAgainst(cell, titles);
+      if (s > top) {
+        top = s;
+        at = i;
+      }
+    });
+    return at;
+  };
+
   return {
     studentId,
     name,
     headerRow,
     firstDataRow: findFirstDataRow(rows, headerRow),
+    email: best(EMAIL_TITLES),
+    gender: best(GENDER_TITLES),
+    country: best(COUNTRY_TITLES),
+    extras: [],
   };
 };
 
@@ -278,7 +306,20 @@ export const applyMapping = (
       continue;
     }
 
-    rows.push({ student_id: id, name: at(mapping.name) || null });
+    const row: RosterRow = { student_id: id, name: at(mapping.name) || null };
+    if (mapping.email != null) row.email = at(mapping.email) || null;
+    if (mapping.gender != null) row.gender = at(mapping.gender) || null;
+    if (mapping.country != null) row.country = at(mapping.country) || null;
+    if (mapping.extras && mapping.extras.length > 0) {
+      const attributes: Record<string, string> = {};
+      for (const col of mapping.extras) {
+        const title = (header[col] ?? "").trim() || `Column ${col + 1}`;
+        const value = at(col);
+        if (value) attributes[title] = value;
+      }
+      row.attributes = attributes;
+    }
+    rows.push(row);
   }
 
   return { rows, skipped };

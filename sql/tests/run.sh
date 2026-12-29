@@ -42,11 +42,14 @@ red()   { printf '\033[31m%s\033[0m\n' "$*"; }
 green() { printf '\033[32m%s\033[0m\n' "$*"; }
 dim()   { printf '\033[2m%s\033[0m\n' "$*"; }
 
+# -v: the postgres image keeps its data in an anonymous volume, and removing the
+# container without -v leaves that volume behind. One per run, ~50 MB each, and
+# nothing ever reuses them — they had reached 22 GB before this was noticed.
 cleanup() {
   if [ "$KEEP" -eq 0 ]; then
-    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    docker rm -f -v "$CONTAINER" >/dev/null 2>&1 || true
   else
-    dim "container '$CONTAINER' left running — remove it with: docker rm -f $CONTAINER"
+    dim "container '$CONTAINER' left running — remove it with: docker rm -f -v $CONTAINER"
   fi
 }
 trap cleanup EXIT
@@ -61,7 +64,7 @@ fi
 # Fresh container every run, so a half-applied migration from a previous run
 # can never make this one pass.
 # ----------------------------------------------------------------------------
-docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+docker rm -f -v "$CONTAINER" >/dev/null 2>&1 || true
 dim "starting $IMAGE ..."
 # wal_level=logical so CREATE PUBLICATION behaves as it does on Supabase.
 # On the default (replica) it still "works" but warns, which would make any

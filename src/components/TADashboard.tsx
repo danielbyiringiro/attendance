@@ -72,6 +72,8 @@ import AttendanceExportDialog from "@/components/AttendanceExportDialog";
 import AbsenceHistoryDialog from "@/components/ta/AbsenceHistoryDialog";
 import AddCheckInTime from "@/components/ta/AddCheckInTime";
 import Classes from "@/components/ta/sections/Classes";
+import ClassHome from "@/components/ta/sections/ClassHome";
+import Groups from "@/components/ta/sections/Groups";
 import ClassArea from "@/components/ta/sections/ClassArea";
 import type { ClassTab, TATab } from "@/lib/taNavigation";
 import Admin from "@/components/ta/sections/Admin";
@@ -1304,6 +1306,11 @@ const TADashboard = ({
   // 049. Like Classes, Class and Admin, this is not about one class, so it must
   // not sit under the "no class selected" notice below.
   const isHelpSection = activeSection === "help";
+  // The class cards. Like Help, about every class rather than the active one.
+  const isHomeSection = activeSection === "home";
+  // 064. One class's groupings. Scoped to the active class like Attendance,
+  // so it keeps the "no class selected" notice, but not the roster loading.
+  const isGroupsSection = activeSection === "groups";
 
   /*
    * 055. While paused, everything but Admin is greyed and inert.
@@ -1321,6 +1328,14 @@ const TADashboard = ({
   // version meant threading a branch into two of them and leaving a dead arm
   // behind, which is exactly what happened.
   const SECTION_COPY: Record<string, { title: string; description: string }> = {
+    groups: {
+      title: "Groups",
+      description: "Groupings, their rules, and topics",
+    },
+    home: {
+      title: "Your classes",
+      description: "Pick a class, then what to do in it",
+    },
     classes: {
       title: "All classes",
       description: "Create a class, or find an archived one",
@@ -1399,7 +1414,7 @@ const TADashboard = ({
               </h1>
               <p className="text-sm text-muted-foreground sm:text-base">
                 {sectionDescription}
-                {activeClass && (
+                {activeClass && !isHomeSection && (
                   <span className="ml-2 opacity-70">· {activeClass.name}</span>
                 )}
               </p>
@@ -1449,7 +1464,7 @@ const TADashboard = ({
             one and when it is still arriving — an empty roster otherwise reads
             as a class where everybody is absent. */}
         {!isClassesSection && !isClassSection &&
-          !isAdminSection && !isHelpSection && !activeClass && (
+          !isAdminSection && !isHelpSection && !isHomeSection && !activeClass && (
           <Card className="border-2 border-dashed">
             <CardContent className={cn(CARD_PADDING_NO_HEADER, "text-center")}>
               <p className="font-medium">No class selected</p>
@@ -1477,13 +1492,15 @@ const TADashboard = ({
           </Card>
         )}
         {!isClassesSection && !isClassSection &&
-          !isAdminSection && !isHelpSection && activeClass && isRosterLoading && (
+          !isAdminSection && !isHelpSection && !isHomeSection && !isGroupsSection && activeClass && isRosterLoading && (
           <p className="text-sm text-muted-foreground">Loading the roster…</p>
         )}
 
         {/* All classes and the Class page replace the body rather than sitting
             beside it: everything below is scoped to one class, and these are
             the screens that choose and shape that class. */}
+        {isHomeSection && <ClassHome onOpen={onNavigate} />}
+        {isGroupsSection && activeClass && <Groups />}
         {isClassesSection && (
           <Classes onOpenClass={(tab) => onNavigate("class", tab)} />
         )}
